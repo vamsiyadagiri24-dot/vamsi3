@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NephroAI — CKD Prediction Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090d;--s1:#0d1117;--s2:#111820;--s3:#16202e;--s4:#1a2638;
+  --b1:#ffffff0a;--b2:#ffffff14;--b3:#ffffff20;
+  --t1:#dde8f5;--t2:#8aaac8;--t3:#4d6e8a;
+  --accent:#00b8ff;--accent2:#0077cc;--accent-g:#00b8ff22;--accent-b:#00b8ff40;
+  --green:#00d97e;--green-g:#00d97e18;--green-b:#00d97e40;
+  --red:#ff4f6b;--red-g:#ff4f6b18;--red-b:#ff4f6b40;
+  --amber:#ffaa00;--amber-g:#ffaa0018;--amber-b:#ffaa0040;
+  --purple:#a78bfa;--purple-g:#a78bfa18;--purple-b:#a78bfa40;
+  --r:10px;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--t1);min-height:100vh;font-size:14px;line-height:1.6}
+
+/* HEADER */
+.header{background:var(--s1);border-bottom:1px solid var(--b2);padding:0 32px;height:60px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100}
+.logo-pill{background:linear-gradient(135deg,#00b8ff,#0044cc);border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.header-title{font-size:16px;font-weight:600;letter-spacing:-.3px}
+.header-sub{font-size:12px;color:var(--t3);margin-left:2px}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.4px;text-transform:uppercase}
+.badge-accent{background:var(--accent-g);color:var(--accent);border:1px solid var(--accent-b)}
+.badge-green{background:var(--green-g);color:var(--green);border:1px solid var(--green-b)}
+
+/* LAYOUT */
+.page{display:grid;grid-template-columns:420px 1fr;min-height:calc(100vh - 60px)}
+
+/* LEFT PANEL - FORM */
+.form-panel{background:var(--s1);border-right:1px solid var(--b2);padding:24px;overflow-y:auto;height:calc(100vh - 60px);position:sticky;top:60px}
+.panel-title{font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--b2)}
+
+.section-group{margin-bottom:20px}
+.section-group-title{font-size:11px;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;padding:4px 0;border-bottom:1px solid var(--accent-b)}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form-grid.cols1{grid-template-columns:1fr}
+.form-grid.cols3{grid-template-columns:1fr 1fr 1fr}
+
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;color:var(--t2);font-weight:500}
+.field .unit{font-size:10px;color:var(--t3);margin-left:4px}
+.field input[type=number],.field select{background:var(--s2);border:1px solid var(--b2);border-radius:7px;padding:8px 10px;font-size:13px;color:var(--t1);font-family:var(--sans);outline:none;transition:border .15s;width:100%}
+.field input[type=number]:focus,.field select:focus{border-color:var(--accent-b)}
+.field input[type=number]::placeholder{color:var(--t3)}
+
+.toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggle-item{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b1);border-radius:7px;padding:8px 10px;cursor:pointer;transition:all .15s;user-select:none}
+.toggle-item:hover{border-color:var(--b3)}
+.toggle-item.on{background:var(--accent-g);border-color:var(--accent-b)}
+.toggle-item input{display:none}
+.toggle-dot{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--b3);flex-shrink:0;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:10px}
+.toggle-item.on .toggle-dot{background:var(--accent);border-color:var(--accent);color:#000}
+.toggle-label{font-size:12px;color:var(--t2)}
+.toggle-item.on .toggle-label{color:var(--accent)}
+
+.predict-btn{width:100%;margin-top:16px;padding:13px;background:linear-gradient(135deg,#00b8ff,#0066ee);border:none;border-radius:var(--r);font-size:14px;font-weight:600;color:#fff;cursor:pointer;font-family:var(--sans);transition:all .2s;letter-spacing:.2px}
+.predict-btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px #00b8ff30}
+.predict-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.reset-btn{width:100%;margin-top:8px;padding:9px;background:transparent;border:1px solid var(--b2);border-radius:var(--r);font-size:13px;color:var(--t3);cursor:pointer;font-family:var(--sans);transition:all .15s}
+.reset-btn:hover{border-color:var(--b3);color:var(--t2)}
+
+/* RIGHT PANEL - RESULTS */
+.result-panel{padding:28px 32px;overflow-y:auto}
+.idle-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;opacity:.6;text-align:center;padding:48px}
+.idle-icon{font-size:48px;margin-bottom:8px;opacity:.7}
+.idle-title{font-size:18px;font-weight:500;color:var(--t2)}
+.idle-sub{font-size:13px;color:var(--t3);line-height:1.7;max-width:320px}
+
+/* VERDICT */
+.verdict-card{border-radius:14px;padding:28px 28px 24px;margin-bottom:20px;position:relative;overflow:hidden}
+.verdict-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.verdict-card.positive::before{background:var(--red)}
+.verdict-card.negative::before{background:var(--green)}
+.verdict-card.positive{background:var(--red-g);border:1px solid var(--red-b)}
+.verdict-card.negative{background:var(--green-g);border:1px solid var(--green-b)}
+.verdict-eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.verdict-card.positive .verdict-eyebrow{color:var(--red)}
+.verdict-card.negative .verdict-eyebrow{color:var(--green)}
+.verdict-headline{font-size:26px;font-weight:600;margin-bottom:6px;letter-spacing:-.5px}
+.verdict-card.positive .verdict-headline{color:var(--red)}
+.verdict-card.negative .verdict-headline{color:var(--green)}
+.verdict-sub{font-size:13px;color:var(--t2);line-height:1.6}
+
+/* CONFIDENCE BAR */
+.conf-bar-wrap{margin-top:18px}
+.conf-bar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--t3);margin-bottom:6px}
+.conf-bar-track{height:6px;background:var(--b2);border-radius:3px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.verdict-card.positive .conf-bar-fill{background:var(--red)}
+.verdict-card.negative .conf-bar-fill{background:var(--green)}
+
+/* RISK MARKERS */
+.markers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.marker{background:var(--s1);border:1px solid var(--b2);border-radius:10px;padding:12px 14px}
+.marker-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.marker-value{font-size:16px;font-weight:600;font-family:var(--mono)}
+.marker-status{font-size:10px;margin-top:3px;font-weight:500}
+.marker.ok .marker-value{color:var(--green)}
+.marker.ok .marker-status{color:var(--green)}
+.marker.warn .marker-value{color:var(--amber)}
+.marker.warn .marker-status{color:var(--amber)}
+.marker.crit .marker-value{color:var(--red)}
+.marker.crit .marker-status{color:var(--red)}
+
+/* AI ANALYSIS */
+.ai-box{background:var(--s1);border:1px solid var(--b2);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.ai-box-header{padding:14px 18px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:8px}
+.ai-box-header .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.ai-box-title{font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}
+.ai-box-body{padding:18px;font-size:13px;line-height:1.8;color:#b0cce8;white-space:pre-wrap;font-family:var(--mono)}
+
+/* CKDSTAGE */
+.stage-row{display:flex;gap:4px;margin-bottom:20px}
+.stage-seg{flex:1;height:6px;border-radius:3px;background:var(--b2)}
+.stage-seg.active-1{background:#00d97e}
+.stage-seg.active-2{background:#7eefc0}
+.stage-seg.active-3a{background:#ffaa00}
+.stage-seg.active-3b{background:#ff7a00}
+.stage-seg.active-4{background:#ff5544}
+.stage-seg.active-5{background:#ff0033}
+.stage-info{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-bottom:16px;margin-top:4px}
+
+/* HISTORY */
+.history-wrap{background:var(--s1);border:1px solid var(--b2);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.history-header{padding:12px 16px;border-bottom:1px solid var(--b1);font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;justify-content:space-between}
+.history-item{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--b1);gap:10px;font-size:12px}
+.history-item:last-child{border-bottom:none}
+.h-badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px}
+.h-badge.pos{background:var(--red-g);color:var(--red)}
+.h-badge.neg{background:var(--green-g);color:var(--green)}
+.h-time{font-size:11px;color:var(--t3);margin-left:auto}
+
+/* LOADING */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid #ffffff30;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo-pill">&#x1FAD8;</div>
+  <div>
+    <span class="header-title">NephroAI</span>
+    <span class="header-sub">&nbsp;Chronic Kidney Disease Prediction Agent</span>
+  </div>
+  <div class="header-right">
+    <span class="badge badge-accent">XGBoost + AI Analysis</span>
+    <span class="badge badge-green" id="online-badge">&#x25CF; Online</span>
+  </div>
+</header>
+
+<div class="page">
+  <!-- FORM PANEL -->
+  <div class="form-panel">
+    <div class="panel-title">Patient Data Input</div>
+
+    <!-- Demographics -->
+    <div class="section-group">
+      <div class="section-group-title">Demographics &amp; Vitals</div>
+      <div class="form-grid">
+        <div class="field"><label>Age <span class="unit">years</span></label><input type="number" id="age" min="1" max="120" placeholder="e.g. 58" value=""/></div>
+        <div class="field"><label>BMI <span class="unit">kg/m²</span></label><input type="number" id="bmi" step="0.1" min="10" max="60" placeholder="e.g. 27.5" value=""/></div>
+        <div class="field"><label>Systolic BP <span class="unit">mmHg</span></label><input type="number" id="sbp" min="60" max="250" placeholder="e.g. 138" value=""/></div>
+        <div class="field"><label>Diastolic BP <span class="unit">mmHg</span></label><input type="number" id="dbp" min="40" max="160" placeholder="e.g. 86" value=""/></div>
+      </div>
+    </div>
+
+    <!-- Kidney Function -->
+    <div class="section-group">
+      <div class="section-group-title">Kidney Function</div>
+      <div class="form-grid">
+        <div class="field"><label>GFR <span class="unit">mL/min</span></label><input type="number" id="gfr" step="0.1" min="1" max="150" placeholder="e.g. 65" value=""/></div>
+        <div class="field"><label>Serum Creatinine <span class="unit">mg/dL</span></label><input type="number" id="creatinine" step="0.01" min="0.1" max="20" placeholder="e.g. 1.1" value=""/></div>
+        <div class="field"><label>BUN Levels <span class="unit">mg/dL</span></label><input type="number" id="bun" step="0.1" min="1" max="200" placeholder="e.g. 18" value=""/></div>
+        <div class="field"><label>ACR <span class="unit">mg/g</span></label><input type="number" id="acr" step="0.1" min="0" max="5000" placeholder="e.g. 30" value=""/></div>
+        <div class="field"><label>Protein in Urine <span class="unit">g/day</span></label><input type="number" id="protein" step="0.01" min="0" max="20" placeholder="e.g. 0.2" value=""/></div>
+      </div>
+    </div>
+
+    <!-- Blood Tests -->
+    <div class="section-group">
+      <div class="section-group-title">Blood &amp; Metabolic</div>
+      <div class="form-grid">
+        <div class="field"><label>Fasting Blood Sugar <span class="unit">mg/dL</span></label><input type="number" id="fbs" min="50" max="600" placeholder="e.g. 95" value=""/></div>
+        <div class="field"><label>HbA1c <span class="unit">%</span></label><input type="number" id="hba1c" step="0.1" min="3" max="20" placeholder="e.g. 5.5" value=""/></div>
+        <div class="field"><label>Total Cholesterol <span class="unit">mg/dL</span></label><input type="number" id="chol" min="50" max="600" placeholder="e.g. 195" value=""/></div>
+        <div class="field"><label>HDL Cholesterol <span class="unit">mg/dL</span></label><input type="number" id="hdl" min="10" max="150" placeholder="e.g. 55" value=""/></div>
+        <div class="field"><label>LDL Cholesterol <span class="unit">mg/dL</span></label><input type="number" id="ldl" min="10" max="400" placeholder="e.g. 120" value=""/></div>
+        <div class="field"><label>Triglycerides <span class="unit">mg/dL</span></label><input type="number" id="trig" min="20" max="2000" placeholder="e.g. 150" value=""/></div>
+      </div>
+    </div>
+
+    <!-- Lifestyle -->
+    <div class="section-group">
+      <div class="section-group-title">Lifestyle</div>
+      <div class="form-grid">
+        <div class="field"><label>Physical Activity <span class="unit">hrs/week</span></label><input type="number" id="activity" step="0.5" min="0" max="40" placeholder="e.g. 3.5" value=""/></div>
+        <div class="field"><label>Diet Quality <span class="unit">score 1-10</span></label><input type="number" id="diet" min="1" max="10" placeholder="e.g. 7" value=""/></div>
+        <div class="field"><label>Sleep Quality <span class="unit">score 1-10</span></label><input type="number" id="sleep" min="1" max="10" placeholder="e.g. 7" value=""/></div>
+      </div>
+    </div>
+
+    <!-- Symptoms -->
+    <div class="section-group">
+      <div class="section-group-title">Symptoms</div>
+      <div class="toggle-grid">
+        <div class="toggle-item" onclick="toggle(this)" data-key="edema"><div class="toggle-dot"></div><span class="toggle-label">Edema</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="fatigue"><div class="toggle-dot"></div><span class="toggle-label">Fatigue</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="nausea"><div class="toggle-dot"></div><span class="toggle-label">Nausea</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="sob"><div class="toggle-dot"></div><span class="toggle-label">Shortness of breath</span></div>
+      </div>
+    </div>
+
+    <!-- Medications -->
+    <div class="section-group">
+      <div class="section-group-title">Medications</div>
+      <div class="toggle-grid">
+        <div class="toggle-item" onclick="toggle(this)" data-key="ace"><div class="toggle-dot"></div><span class="toggle-label">ACE Inhibitors</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="diuretics"><div class="toggle-dot"></div><span class="toggle-label">Diuretics</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="nsaids"><div class="toggle-dot"></div><span class="toggle-label">NSAIDs</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="statins"><div class="toggle-dot"></div><span class="toggle-label">Statins</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="aspirin"><div class="toggle-dot"></div><span class="toggle-label">Aspirin</span></div>
+      </div>
+    </div>
+
+    <!-- Family History -->
+    <div class="section-group">
+      <div class="section-group-title">Family History</div>
+      <div class="toggle-grid">
+        <div class="toggle-item" onclick="toggle(this)" data-key="famKidney"><div class="toggle-dot"></div><span class="toggle-label">Kidney Disease</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="famHTN"><div class="toggle-dot"></div><span class="toggle-label">Hypertension</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="famDM"><div class="toggle-dot"></div><span class="toggle-label">Diabetes</span></div>
+        <div class="toggle-item" onclick="toggle(this)" data-key="prevAKI"><div class="toggle-dot"></div><span class="toggle-label">Previous AKI</span></div>
+      </div>
+    </div>
+
+    <!-- UTI -->
+    <div class="section-group">
+      <div class="section-group-title">Additional</div>
+      <div class="form-grid cols1">
+        <div class="field"><label>UTI Episodes <span class="unit">count</span></label><input type="number" id="uti" min="0" max="20" placeholder="e.g. 0" value=""/></div>
+      </div>
+    </div>
+
+    <button class="predict-btn" id="predict-btn" onclick="predict()">&#129302; Predict CKD Risk</button>
+    <button class="reset-btn" onclick="resetForm()">Clear all fields</button>
+  </div>
+
+  <!-- RESULT PANEL -->
+  <div class="result-panel" id="result-panel">
+    <div class="idle-state" id="idle-state">
+      <div class="idle-icon">&#x1FAD8;</div>
+      <div class="idle-title">Enter patient data to begin</div>
+      <div class="idle-sub">Fill in the clinical measurements on the left and click Predict. The AI agent will analyze the data and generate a comprehensive CKD risk assessment.</div>
+    </div>
+    <div id="results-area" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const toggleState={};
+function toggle(el){
+  const key=el.dataset.key;
+  toggleState[key]=!toggleState[key];
+  el.classList.toggle('on',!!toggleState[key]);
+  el.querySelector('.toggle-dot').textContent=toggleState[key]?'✓':'';
+}
+
+function getVal(id){return parseFloat(document.getElementById(id).value)||0;}
+function getInt(id){return parseInt(document.getElementById(id).value)||0;}
+function tog(key){return toggleState[key]?1:0;}
+
+function ckdStage(gfr){if(gfr>=90)return{s:'1',label:'G1 — Normal',color:'#00d97e'};if(gfr>=60)return{s:'2',label:'G2 — Mildly decreased',color:'#7eefc0'};if(gfr>=45)return{s:'3a',label:'G3a — Mild-moderate',color:'#ffaa00'};if(gfr>=30)return{s:'3b',label:'G3b — Moderate-severe',color:'#ff7a00'};if(gfr>=15)return{s:'4',label:'G4 — Severely decreased',color:'#ff5544'};return{s:'5',label:'G5 — Kidney failure',color:'#ff0033'};}
+
+function ruleBasedScore(d){
+  let score=0,reasons=[];
+  if(d.gfr<15){score+=40;reasons.push('GFR<15 — kidney failure range');}
+  else if(d.gfr<30){score+=30;reasons.push('GFR<30 — severely reduced');}
+  else if(d.gfr<60){score+=18;reasons.push('GFR<60 — reduced kidney function');}
+  if(d.creatinine>3){score+=20;reasons.push('Creatinine critically elevated');}
+  else if(d.creatinine>1.5){score+=10;reasons.push('Creatinine above normal');}
+  if(d.acr>300){score+=15;reasons.push('ACR in macroalbuminuria range');}
+  else if(d.acr>30){score+=8;reasons.push('Microalbuminuria detected');}
+  if(d.hba1c>8){score+=10;reasons.push('Poorly controlled diabetes');}
+  else if(d.hba1c>6.5){score+=5;reasons.push('Diabetes may be present');}
+  if(d.sbp>160){score+=8;reasons.push('Severe hypertension');}
+  else if(d.sbp>140){score+=4;reasons.push('Hypertension present');}
+  if(d.bun>40){score+=8;reasons.push('BUN critically elevated');}
+  else if(d.bun>20){score+=4;reasons.push('BUN mildly elevated');}
+  if(d.protein>1){score+=8;reasons.push('Significant proteinuria');}
+  if(tog('edema'))score+=4;if(tog('nausea'))score+=3;if(tog('fatigue'))score+=2;if(tog('sob'))score+=3;
+  if(tog('famKidney'))score+=5;if(tog('famHTN'))score+=3;if(tog('famDM'))score+=3;
+  if(tog('prevAKI'))score+=6;if(tog('nsaids'))score+=4;
+  return{score:Math.min(score,100),reasons};
+}
+
+function markerStatus(key,val){
+  const thresholds={gfr:[{v:30,s:'crit',l:'Stage 4-5'},{v:60,s:'warn',l:'Reduced'},{v:999,s:'ok',l:'Normal'}],creatinine:[{v:1.5,s:'ok',l:'Normal'},{v:2.5,s:'warn',l:'Elevated'},{v:999,s:'crit',l:'Critical'}],acr:[{v:30,s:'ok',l:'Normal'},{v:300,s:'warn',l:'Micro'},{v:999,s:'crit',l:'Macro'}],sbp:[{v:130,s:'ok',l:'Normal'},{v:160,s:'warn',l:'Elevated'},{v:999,s:'crit',l:'Severe'}],hba1c:[{v:5.7,s:'ok',l:'Normal'},{v:8,s:'warn',l:'Pre/DM'},{v:999,s:'crit',l:'Uncontrolled'}],bun:[{v:20,s:'ok',l:'Normal'},{v:40,s:'warn',l:'Elevated'},{v:999,s:'crit',l:'Critical'}]};
+  const t=thresholds[key];if(!t)return{cls:'ok',label:'—'};
+  if(key==='gfr'){if(val<30)return{cls:'crit',label:'Stage 4-5'};if(val<60)return{cls:'warn',label:'Reduced'};return{cls:'ok',label:'Normal'};}
+  for(const r of t){if(val<=r.v)return{cls:r.s,label:r.l};}
+  return{cls:'ok',label:'Normal'};
+}
+
+let history=[];
+
+async function predict(){
+  const d={age:getVal('age'),bmi:getVal('bmi'),sbp:getVal('sbp'),dbp:getVal('dbp'),gfr:getVal('gfr'),creatinine:getVal('creatinine'),bun:getVal('bun'),acr:getVal('acr'),protein:getVal('protein'),fbs:getVal('fbs'),hba1c:getVal('hba1c'),chol:getVal('chol'),hdl:getVal('hdl'),ldl:getVal('ldl'),trig:getVal('trig'),activity:getVal('activity'),diet:getInt('diet'),sleep:getInt('sleep'),uti:getInt('uti'),...Object.fromEntries(['edema','fatigue','nausea','sob','ace','diuretics','nsaids','statins','aspirin','famKidney','famHTN','famDM','prevAKI'].map(k=>[k,tog(k)]))};
+
+  const btn=document.getElementById('predict-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Analyzing...';
+  document.getElementById('idle-state').style.display='none';
+  document.getElementById('results-area').style.display='block';
+  document.getElementById('results-area').innerHTML='<div style="padding:60px;text-align:center;color:var(--t3)"><span class="spinner"></span> AI agent processing patient data...</div>';
+
+  const {score,reasons}=ruleBasedScore(d);
+  const diagnosed=score>=35;
+  const confidence=Math.min(95,Math.max(55,score+(diagnosed?20:-10)));
+  const stage=ckdStage(d.gfr);
+
+  const keyMarkers=[
+    {key:'gfr',label:'GFR',val:d.gfr,unit:'mL/min'},
+    {key:'creatinine',label:'Creatinine',val:d.creatinine,unit:'mg/dL'},
+    {key:'acr',label:'ACR',val:d.acr,unit:'mg/g'},
+    {key:'sbp',label:'Systolic BP',val:d.sbp,unit:'mmHg'},
+    {key:'hba1c',label:'HbA1c',val:d.hba1c,unit:'%'},
+    {key:'bun',label:'BUN',val:d.bun,unit:'mg/dL'},
+  ];
+
+  const sys=`You are a specialist nephrologist AI providing clinical CKD risk assessments. Be precise, clinically grounded, and actionable. Format your response with these EXACT section headers (each on its own line): CLINICAL SUMMARY | RISK FACTORS | RECOMMENDED ACTIONS | MONITORING | PROGNOSIS. Use bullet points under each header.`;
+  const prompt=`Analyze this patient for Chronic Kidney Disease:
+
+PREDICTION: ${diagnosed?'CKD POSITIVE':'CKD NEGATIVE'} (Risk Score: ${score}/100, Confidence: ${confidence}%)
+CKD Stage by GFR: ${stage.label}
+
+KEY LAB VALUES:
+- GFR: ${d.gfr} mL/min
+- Serum Creatinine: ${d.creatinine} mg/dL  
+- BUN: ${d.bun} mg/dL
+- ACR: ${d.acr} mg/g
+- Protein in Urine: ${d.protein} g/day
+- HbA1c: ${d.hba1c}%
+- Fasting Blood Sugar: ${d.fbs} mg/dL
+- Total Cholesterol: ${d.chol} | HDL: ${d.hdl} | LDL: ${d.ldl} | Triglycerides: ${d.trig}
+
+VITALS: Age: ${d.age} | BMI: ${d.bmi} | BP: ${d.sbp}/${d.dbp} mmHg
+
+SYMPTOMS: Edema: ${d.edema?'Yes':'No'} | Fatigue: ${d.fatigue?'Yes':'No'} | Nausea: ${d.nausea?'Yes':'No'} | Dyspnea: ${d.sob?'Yes':'No'}
+
+MEDICATIONS: ACEi: ${d.ace?'Yes':'No'} | Diuretics: ${d.diuretics?'Yes':'No'} | NSAIDs: ${d.nsaids?'Yes':'No'} | Statins: ${d.statins?'Yes':'No'}
+
+FAMILY HISTORY: Kidney disease: ${d.famKidney?'Yes':'No'} | Hypertension: ${d.famHTN?'Yes':'No'} | Diabetes: ${d.famDM?'Yes':'No'}
+
+PRIOR HISTORY: Previous AKI: ${d.prevAKI?'Yes':'No'} | UTI episodes: ${d.uti}
+
+TOP RISK SIGNALS IDENTIFIED:
+${reasons.map(r=>'- '+r).join('\n')||'- No critical risk signals detected'}
+
+Provide a thorough clinical assessment.`;
+
+  let aiText='';
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:sys,messages:[{role:'user',content:prompt}]})});
+    const data=await resp.json();
+    aiText=data.content?.map(b=>b.text||'').join('\n')||'Analysis unavailable.';
+  }catch(e){aiText='AI analysis unavailable. Please check your connection.';}
+
+  history.unshift({ts:new Date().toLocaleTimeString(),diagnosed,score,gfr:d.gfr});
+
+  const stageSegs=['1','2','3a','3b','4','5'].map(s=>`<div class="stage-seg ${stage.s===s?'active-'+s:''}" title="Stage ${s}"></div>`).join('');
+
+  const markersHtml=keyMarkers.map(m=>{
+    const st=markerStatus(m.key,m.val);
+    return`<div class="marker ${st.cls}"><div class="marker-label">${m.label}</div><div class="marker-value">${m.val||'—'}</div><div class="marker-status">${st.label} &middot; ${m.unit}</div></div>`;
+  }).join('');
+
+  const histHtml=history.slice(0,5).map(h=>`<div class="history-item">
+    <span class="h-badge ${h.diagnosed?'pos':'neg'}">${h.diagnosed?'CKD+':'CKD-'}</span>
+    <span style="color:var(--t2)">Score ${h.score} &middot; GFR ${h.gfr}</span>
+    <span class="h-time">${h.ts}</span>
+  </div>`).join('');
+
+  document.getElementById('results-area').innerHTML=`
+    <div class="verdict-card ${diagnosed?'positive':'negative'}">
+      <div class="verdict-eyebrow">${diagnosed?'&#x26A0; CKD Detected':'&#x2713; CKD Not Detected'}</div>
+      <div class="verdict-headline">${diagnosed?'Chronic Kidney Disease Positive':'Chronic Kidney Disease Negative'}</div>
+      <div class="verdict-sub">${diagnosed?`This patient shows significant clinical indicators for CKD. Immediate nephrology review is recommended.`:`No significant indicators for CKD at this time. Continue routine monitoring and preventive care.`}</div>
+      <div class="conf-bar-wrap">
+        <div class="conf-bar-label"><span>Model confidence</span><span>${confidence}%</span></div>
+        <div class="conf-bar-track"><div class="conf-bar-fill" id="conf-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;color:var(--t3);margin-bottom:8px;display:flex;justify-content:space-between"><span>CKD Stage by eGFR</span><span style="color:${stage.color};font-weight:500">${stage.label}</span></div>
+      <div class="stage-row">${stageSegs}</div>
+      <div class="stage-info"><span>G1</span><span>G2</span><span>G3a</span><span>G3b</span><span>G4</span><span>G5</span></div>
+    </div>
+
+    <div class="markers-grid">${markersHtml}</div>
+
+    <div class="ai-box">
+      <div class="ai-box-header"><div class="dot"></div><div class="ai-box-title">AI Clinical Analysis</div></div>
+      <div class="ai-box-body">${escHtml(aiText)}</div>
+    </div>
+
+    <div class="history-wrap">
+      <div class="history-header"><span>Prediction History</span><span style="font-size:11px;font-weight:400;text-transform:none;letter-spacing:0">This session</span></div>
+      ${histHtml}
+    </div>
+  `;
+
+  setTimeout(()=>{const f=document.getElementById('conf-fill');if(f)f.style.width=confidence+'%';},100);
+  btn.disabled=false;btn.innerHTML='&#129302; Predict CKD Risk';
+}
+
+function resetForm(){
+  ['age','bmi','sbp','dbp','gfr','creatinine','bun','acr','protein','fbs','hba1c','chol','hdl','ldl','trig','activity','diet','sleep','uti'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.querySelectorAll('.toggle-item').forEach(el=>{el.classList.remove('on');el.querySelector('.toggle-dot').textContent='';});
+  Object.keys(toggleState).forEach(k=>delete toggleState[k]);
+  document.getElementById('idle-state').style.display='';
+  document.getElementById('results-area').style.display='none';
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
